@@ -1,3 +1,4 @@
+
 import os
 import random
 
@@ -32,19 +33,30 @@ CONTENT = {
         "✨ فال تو:\nبه زودی اتفاقی خوشحال‌کننده در زندگی‌ات رخ خواهد داد.",
         "🌙 فال تو:\nزمان آن رسیده که به آرزوهای قدیمی‌ات دوباره فکر کنی.",
         "🍀 فال تو:\nیک خبر خوب در راه است. صبور باش و امیدت را از دست نده."
+    ],
+
+    "hi": [
+        "میگن عشق آدمو کور می‌کنه... پس چرا هر بار می‌بینمت دلم می‌خواد چشمامو بازتر کنم؟ 😂❤️",
+        "رابطه ما مثل وای‌فای ضعیفه... هرچی نزدیک‌تر می‌شم، ارتباطمون قوی‌تر می‌شه! 🤣",
+        "میگن شب‌ها قبل خواب به چیزای قشنگ فکر کن... خب من دیگه نمی‌تونم بخوابم! 😏",
+        "تو اگه امتحان بودی، من بدون خوندن می‌رفتم سر جلسه... چون می‌دونم قراره بیفتم تو دام عشقت! 😂",
+        "من آدم هیزی نیستم... فقط چشمام وقتی چیزای قشنگ می‌بینن، خودشون زوم می‌کنن! 👀🤣"
     ]
 }
 
-# ارسال پیام
-def send_message(chat_id, text, reply_markup=None):
+# ارسال پیام با قابلیت ریپلای
+def send_message(chat_id, text, reply_markup=None, reply_to_message_id=None):
+
     bot.send_message(
         chat_id,
         text,
-        reply_markup=reply_markup
+        reply_markup=reply_markup,
+        reply_to_message_id=reply_to_message_id
     )
 
+
 # منوی اصلی
-def send_menu(chat_id):
+def send_menu(message):
 
     keyboard = telebot.types.InlineKeyboardMarkup()
 
@@ -67,14 +79,16 @@ def send_menu(chat_id):
     )
 
     send_message(
-        chat_id,
+        message.chat.id,
         "سلام! به ربات ما خوش اومدی ❤️\n\n"
         "یکی از گزینه‌های زیر رو انتخاب کن:",
-        keyboard
+        keyboard,
+        message.message_id
     )
 
-# ارسال محتوای تصادفی
-def send_random_content(chat_id, content_type):
+
+# ارسال محتوای تصادفی با ریپلای
+def send_random_content(message, content_type):
 
     items = CONTENT.get(content_type)
 
@@ -83,9 +97,14 @@ def send_random_content(chat_id, content_type):
 
     random_item = random.choice(items)
 
-    send_message(chat_id, random_item)
+    send_message(
+        message.chat.id,
+        random_item,
+        reply_to_message_id=message.message_id
+    )
 
-# دستورات ربات 1
+
+# پردازش دستورات ربات
 def handle_message(message):
 
     if not message.text:
@@ -95,11 +114,14 @@ def handle_message(message):
     command = command.split("@")[0].lower()
 
     chat_id = message.chat.id
+    message_id = message.message_id
 
     if command == "/start":
-        send_menu(chat_id)
+
+        send_menu(message)
 
     elif command == "/help":
+
         send_message(
             chat_id,
             "📚 راهنمای ربات\n\n"
@@ -107,17 +129,36 @@ def handle_message(message):
             "/motivation - جمله انگیزشی\n"
             "/joke - جوک تصادفی\n"
             "/fal - فال تصادفی\n"
-            "/help - راهنما"
+            "/call - شماره تلفن 😂\n"
+            "/hi - شوخی و شیطنت 😏\n"
+            "/help - راهنما",
+            reply_to_message_id=message_id
         )
 
     elif command == "/motivation":
-        send_random_content(chat_id, "motivation")
+
+        send_random_content(message, "motivation")
 
     elif command == "/joke":
-        send_random_content(chat_id, "joke")
+
+        send_random_content(message, "joke")
 
     elif command == "/fal":
-        send_random_content(chat_id, "fal")
+
+        send_random_content(message, "fal")
+
+    elif command == "/call":
+
+        send_message(
+            chat_id,
+            "شماره نمیدم دوست دختر دارم🚫💅🔪",
+            reply_to_message_id=message_id
+        )
+
+    elif command == "/hi":
+
+        send_random_content(message, "hi")
+
 
 # پردازش کلیک دکمه‌ها
 def handle_callback(call):
@@ -130,19 +171,30 @@ def handle_callback(call):
         return
 
     if call.message:
+
+        # پیام اصلی منو را پیدا می‌کنیم
         chat_id = call.message.chat.id
-        send_random_content(chat_id, content_type)
+
+        send_message(
+            chat_id,
+            random.choice(CONTENT[content_type]),
+            reply_to_message_id=call.message.message_id
+        )
+
 
 # صفحه اصلی برای تست
 @app.route("/", methods=["GET"])
 def home():
+
     return "Bot is running!"
+
 
 # دریافت آپدیت‌های تلگرام
 @app.route("/webhook", methods=["POST"])
 def webhook():
 
     if WEBHOOK_SECRET:
+
         received_secret = request.headers.get(
             "X-Telegram-Bot-Api-Secret-Token"
         )
@@ -151,6 +203,7 @@ def webhook():
             abort(403)
 
     try:
+
         update = telebot.types.Update.de_json(
             request.get_data().decode("utf-8")
         )
@@ -165,6 +218,7 @@ def webhook():
             handle_callback(update.callback_query)
 
     except Exception as error:
+
         print("Webhook error:", error)
 
     return "OK", 200
