@@ -85,7 +85,7 @@ def send_random_content(chat_id, content_type):
 
     send_message(chat_id, random_item)
 
-# دستورات ربات
+# دستورات ربات 1
 def handle_message(message):
 
     if not message.text:
